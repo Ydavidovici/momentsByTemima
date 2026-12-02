@@ -199,7 +199,7 @@ Clients are fields on the delivery rather than a separate table: with no client
 accounts, a table adds nothing in v1. Object keys are random
 (`deliveries/<uuid>/<uuid>.jpg`), never based on names.
 
-## API sketch (portal-service)
+## API sketch (portal-service) - this must be versioned
 
 Admin (behind `auth_request`, admin role required):
 
@@ -214,6 +214,8 @@ Admin (behind `auth_request`, admin role required):
 | POST | `/api/admin/deliveries/:id/link` | issue a new link (invalidates the old one) |
 
 Client (public, link-gated, rate-limited):
+
+why use /d here?
 
 | Method | Path | Purpose |
 |---|---|---|

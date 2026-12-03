@@ -1,4 +1,4 @@
-import {useEffect} from "react";
+import {lazy, Suspense, useEffect} from "react";
 import {Routes, Route, Navigate} from "react-router-dom";
 import Nav, {links} from "./components/Nav.jsx";
 import Footer from "./components/Footer.jsx";
@@ -19,7 +19,20 @@ function PortfolioPage() {
     return <Portfolio/>;
 }
 
+// Temima's admin panel: its own layout, loaded only when visited so the public
+// site's bundle doesn't carry it.
+const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
+
 export default function App() {
+    return (
+        <Routes>
+            <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp/></Suspense>}/>
+            <Route path="*" element={<PublicSite/>}/>
+        </Routes>
+    );
+}
+
+function PublicSite() {
     return (
         <>
             <Nav/>

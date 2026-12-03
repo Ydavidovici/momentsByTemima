@@ -5,8 +5,10 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "dev:mock": "vite --mode mock",
         "build": "vite build",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "test": "bun test src"
     },
     "dependencies": {
         "react": "^19.0.0",

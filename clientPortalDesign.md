@@ -210,12 +210,42 @@ Admin (behind `auth_request`, admin role required):
 | Method | Path | Purpose |
 |---|---|---|
 | GET/POST | `/api/v1/admin/deliveries` | list / create deliveries (create returns the link once) |
+| GET | `/api/v1/admin/deliveries/:id` | one delivery + its photos (presigned thumbnail URLs) |
 | PATCH | `/api/v1/admin/deliveries/:id` | edit title/client, disable/enable |
 | DELETE | `/api/v1/admin/deliveries/:id` | delete delivery and its objects |
 | POST | `/api/v1/admin/deliveries/:id/uploads` | presigned upload URLs for a batch of files |
 | POST | `/api/v1/admin/deliveries/:id/files` | confirm uploads (size + checksum checked against R2) |
 | DELETE | `/api/v1/admin/files/:id` | remove one photo |
 | POST | `/api/v1/admin/deliveries/:id/link` | issue a new link (invalidates the old one) |
+
+#### Admin request/response shapes
+
+The admin panel (`src/admin/api.js`) is built against these; its mock
+(`src/admin/mockApi.js`, `bun run dev:mock`) implements them in memory.
+Errors are `{message}` with a 4xx/5xx status.
+
+- **Delivery summary:** `{id, title, client_name, client_email, disabled_at,
+  first_opened_at, last_opened_at, created_at, file_count, total_bytes}`.
+- `GET /deliveries` → `{deliveries: [summary]}`, newest first.
+- `POST /deliveries` `{title, client_name, client_email}` → 201
+  `{delivery: summary, link}`. `link` is the full `…/gallery/#<secret>` URL.
+- `GET /deliveries/:id` → `{delivery: summary, files: [{id, filename,
+  content_type, size_bytes, width, height, position, created_at, thumb_url}]}`.
+- `PATCH /deliveries/:id` any of `{title, client_name, client_email,
+  disabled: bool}` → `{delivery: summary}`.
+- `DELETE /deliveries/:id`, `DELETE /files/:id` → 204.
+- `POST /deliveries/:id/link` → `{link}`.
+- `POST /deliveries/:id/uploads` `{batch_id, files: [{filename, content_type,
+  size_bytes, sha256}]}` (`sha256` base64, as S3 checksums use) →
+  `{uploads: [{upload_id, original, preview, thumb}]}` in the same order, each
+  target `{url, headers}` for a PUT; previews and thumbnails are `image/jpeg`.
+- `POST /deliveries/:id/files` `{batch_id, uploads: [{upload_id, width,
+  height}]}` → `{files: [...], failed: [{upload_id, reason}]}`.
+
+The panel asks for upload URLs a few files at a time (presigned URLs expire
+within 15 minutes; a full shoot can take longer to upload), so one drop of
+photos spans several calls sharing a `batch_id`. The server logs one summary
+per batch.
 
 Client (public, link-gated, rate-limited):
 
@@ -467,4 +497,5 @@ answers on the contact form and phone number were done on the site.
 | 2026-11-17 | Phase 1A shipped to production: roles/scopes migration ran, jewkiebot.dev and dev.jewkiebot.dev require the `jewkiebot` scope, db-service is reachable only at `/api/v1/chess/`. Verified by logging in on dev.jewkiebot.dev. auth-service and db-service stay in `dss` (separate repos were tried and dropped). |
 | 2026-12-03 | API versioned under `/api/v1/`; client page is `/gallery/#<secret>` (was `/d/`). |
 | 2026-12-03 | Portal data lives in db-service + Postgres (`momentsbytemima_*` tables). |
+| 2026-12-03 | Admin panel at `/admin` (lazy-loaded, own layout). A link is shown only in the tab where it was created or reissued; elsewhere Temima gets a new link (the old one stops working). Sign-in is auth-service's `/api/auth/login`; on 401 the panel refreshes once, then asks her to sign in again over the page so uploads aren't lost. |
 | 2026-12-03 | Notifier stays a portal-local copy for now; the shared package is deferred (supersedes the 2026-11-02 entry until then). Temima gets no notifications in v1. |

@@ -1,7 +1,7 @@
 import {useState} from "react";
-import {useAdmin} from "./AdminContext.js";
+import {useAdmin} from "../lib/AdminContext.js";
 import ConfirmButton from "./ConfirmButton.jsx";
-import {gmailDraftUrl} from "./gmail.js";
+import {gmailDraftUrl} from "../lib/gmail.js";
 
 // The client's link. Only its hash is stored, so the link itself is known
 // only in the tab where it was created or reissued; anywhere else the way to

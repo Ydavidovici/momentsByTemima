@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useState} from "react";
 import {Link, useNavigate, useParams} from "react-router-dom";
-import {useAdmin} from "./AdminContext.js";
-import ConfirmButton from "./ConfirmButton.jsx";
-import DeliveryFields from "./DeliveryFields.jsx";
-import LinkPanel from "./LinkPanel.jsx";
-import Uploader from "./Uploader.jsx";
-import {deliveryStatus, formatBytes, formatDate, plural} from "./format.js";
+import {useAdmin} from "../lib/AdminContext.js";
+import ConfirmButton from "../components/ConfirmButton.jsx";
+import DeliveryFields from "../components/DeliveryFields.jsx";
+import LinkPanel from "../components/LinkPanel.jsx";
+import Uploader from "../components/Uploader.jsx";
+import {deliveryStatus, formatBytes, formatDate, plural} from "../lib/format.js";
 
 export default function DeliveryPage() {
     const {id} = useParams();

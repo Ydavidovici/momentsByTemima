@@ -1,8 +1,8 @@
 import {useEffect, useRef, useState} from "react";
-import {useAdmin} from "./AdminContext.js";
-import {ACCEPTED_TYPES, makePreviews, rejectReason, sha256Base64} from "./imaging.js";
-import {runUploads} from "./uploadQueue.js";
-import {formatBytes, plural} from "./format.js";
+import {useAdmin} from "../lib/AdminContext.js";
+import {ACCEPTED_TYPES, makePreviews, rejectReason, sha256Base64} from "../lib/imaging.js";
+import {runUploads} from "../lib/uploadQueue.js";
+import {formatBytes, plural} from "../lib/format.js";
 
 async function prepare(file) {
     const [sha256, previews] = await Promise.all([sha256Base64(file), makePreviews(file)]);

@@ -1,11 +1,11 @@
 import {useCallback, useEffect, useMemo, useState} from "react";
 import {Link, Route, Routes} from "react-router-dom";
-import {api, put, usingMock} from "./portal.js";
-import {AdminContext} from "./AdminContext.js";
-import SignIn from "./SignIn.jsx";
-import DeliveriesList from "./DeliveriesList.jsx";
-import NewDelivery from "./NewDelivery.jsx";
-import DeliveryPage from "./DeliveryPage.jsx";
+import {api, put, usingMock} from "./lib/portal.js";
+import {AdminContext} from "./lib/AdminContext.js";
+import SignIn from "./pages/SignIn.jsx";
+import DeliveriesList from "./pages/DeliveriesList.jsx";
+import NewDelivery from "./pages/NewDelivery.jsx";
+import DeliveryPage from "./pages/DeliveryPage.jsx";
 import Brand from "../components/Brand.jsx";
 import "./admin.css";
 

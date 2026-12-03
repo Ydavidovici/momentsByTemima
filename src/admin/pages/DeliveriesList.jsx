@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 import {Link} from "react-router-dom";
-import {useAdmin} from "./AdminContext.js";
-import {deliveryStatus, formatBytes, formatDate, plural} from "./format.js";
+import {useAdmin} from "../lib/AdminContext.js";
+import {deliveryStatus, formatBytes, formatDate, plural} from "../lib/format.js";
 
 export default function DeliveriesList() {
     const {api, handleError} = useAdmin();

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {mapLimit, runUploads} from "./uploadQueue.js";
+import {mapLimit, runUploads} from "../../../src/admin/lib/uploadQueue.js";
 
 const file = (name, size = 100) => new File([new Uint8Array(size)], name, {type: "image/jpeg"});
 const prepared = () => ({sha256: "c2hh", width: 4000, height: 3000, preview: new Blob(["p"]), thumb: new Blob(["t"])});

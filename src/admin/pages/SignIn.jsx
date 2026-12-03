@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {api} from "./portal.js";
+import {api} from "../lib/portal.js";
 
 export default function SignIn({onSignedIn, expired = false}) {
     const [email, setEmail] = useState("");

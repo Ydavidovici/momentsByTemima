@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
-import {useAdmin} from "./AdminContext.js";
-import DeliveryFields from "./DeliveryFields.jsx";
+import {useAdmin} from "../lib/AdminContext.js";
+import DeliveryFields from "../components/DeliveryFields.jsx";
 
 export default function NewDelivery() {
     const {api, handleError, rememberLink} = useAdmin();

@@ -8,7 +8,7 @@
         "dev:mock": "vite --mode mock",
         "build": "vite build",
         "preview": "vite preview",
-        "test": "bun test src"
+        "test": "bun test ./tests/"
     },
     "dependencies": {
         "react": "^19.0.0",

@@ -220,8 +220,8 @@ Admin (behind `auth_request`, admin role required):
 
 #### Admin request/response shapes
 
-The admin panel (`src/admin/api.js`) is built against these; its mock
-(`src/admin/mockApi.js`, `bun run dev:mock`) implements them in memory.
+The admin panel (`src/admin/lib/api.js`) is built against these; its mock
+(`src/admin/lib/mockApi.js`, `bun run dev:mock`) implements them in memory.
 Errors are `{message}` with a 4xx/5xx status.
 
 - **Delivery summary:** `{id, title, client_name, client_email, disabled_at,

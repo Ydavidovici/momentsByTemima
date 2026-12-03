@@ -1,5 +1,5 @@
 import {describe, expect, test} from "bun:test";
-import {ApiError, createApi} from "./api.js";
+import {ApiError, createApi} from "../../../src/admin/lib/api.js";
 
 const json = (status, body) => new Response(body === undefined ? null : JSON.stringify(body), {
     status, headers: {"Content-Type": "application/json"},

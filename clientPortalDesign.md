@@ -173,7 +173,7 @@ the Laravel `db-service`, the Bun `auth-service`, and host nginx with an
   existing per-app pattern (`JewkiebotController`, `R6StatsController`).
 - **Admin auth:** an `auth-service` account for Temima with an admin role; nginx
   `auth_request` protects the admin pages and API.
-- **Frontend:** admin pages and the client gallery (`/d/<link>`) live in the same
+- **Frontend:** admin pages and the client gallery (`/gallery/#<secret>`) live in the same
   React + Vite app, sharing the site's look and container.
 
 ## Data model (draft)
@@ -199,38 +199,40 @@ Clients are fields on the delivery rather than a separate table: with no client
 accounts, a table adds nothing in v1. Object keys are random
 (`deliveries/<uuid>/<uuid>.jpg`), never based on names.
 
-## API sketch (portal-service) - this must be versioned
+## API sketch (portal-service)
+
+Every route is versioned under `/api/v1/`. The client page is `/gallery/` and
+its API `/api/v1/gallery/` (an earlier draft used `/d/` only to shorten the
+link, but the secret dominates the link's length anyway).
 
 Admin (behind `auth_request`, admin role required):
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST | `/api/admin/deliveries` | list / create deliveries (create returns the link once) |
-| PATCH | `/api/admin/deliveries/:id` | edit title/client, disable/enable |
-| DELETE | `/api/admin/deliveries/:id` | delete delivery and its objects |
-| POST | `/api/admin/deliveries/:id/uploads` | presigned upload URLs for a batch of files |
-| POST | `/api/admin/deliveries/:id/files` | confirm uploads (size + checksum checked against R2) |
-| DELETE | `/api/admin/files/:id` | remove one photo |
-| POST | `/api/admin/deliveries/:id/link` | issue a new link (invalidates the old one) |
+| GET/POST | `/api/v1/admin/deliveries` | list / create deliveries (create returns the link once) |
+| PATCH | `/api/v1/admin/deliveries/:id` | edit title/client, disable/enable |
+| DELETE | `/api/v1/admin/deliveries/:id` | delete delivery and its objects |
+| POST | `/api/v1/admin/deliveries/:id/uploads` | presigned upload URLs for a batch of files |
+| POST | `/api/v1/admin/deliveries/:id/files` | confirm uploads (size + checksum checked against R2) |
+| DELETE | `/api/v1/admin/files/:id` | remove one photo |
+| POST | `/api/v1/admin/deliveries/:id/link` | issue a new link (invalidates the old one) |
 
 Client (public, link-gated, rate-limited):
 
-why use /d here?
-
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/d/session` | exchange the link secret for an HttpOnly cookie scoped to that delivery |
-| GET | `/api/d/files` | photo list + presigned preview/thumbnail URLs |
-| GET | `/api/d/files/:id/download` | presigned URL for the original |
+| POST | `/api/v1/gallery/session` | exchange the link secret for an HttpOnly cookie scoped to that delivery |
+| GET | `/api/v1/gallery/files` | photo list + presigned preview/thumbnail URLs |
+| GET | `/api/v1/gallery/files/:id/download` | presigned URL for the original |
 
 ## Security requirements
 
 - Link secrets: ≥128 bits from a CSPRNG, URL-safe; only a SHA-256 hash stored.
   Since the secret isn't stored, a lost link is replaced by issuing a new one.
-- The secret goes in the URL **fragment** (`/d/#<secret>`), which browsers
+- The secret goes in the URL **fragment** (`/gallery/#<secret>`), which browsers
   never send to servers, so it can't land in nginx access logs, our own request
   logs, or Referer headers. The gallery page reads it, exchanges it via
-  `POST /api/d/session` for an HttpOnly, Secure, SameSite=Lax cookie scoped to
+  `POST /api/v1/gallery/session` for an HttpOnly, Secure, SameSite=Lax cookie scoped to
   that delivery, then removes it from the address bar.
   `Referrer-Policy: no-referrer` on portal pages.
 - Every request re-checks that the delivery exists and is enabled, and that the
@@ -248,6 +250,10 @@ why use /d here?
 ## Logging & monitoring (internal)
 
 > Internal only; not part of Temima's plan document.
+
+The Notifier alerts **us (the developers)** through our existing discord-bot.
+It never contacts Temima or clients: clients hear from Temima's own Gmail, and
+Temima gets no notifications in v1.
 
 Everything the backend does is logged, following the jewkiebot pattern: a
 `Notifier` (info / warn / error / fatal) with two transports, so every event
@@ -419,19 +425,18 @@ answers on the contact form and phone number were done on the site.
    or remove it sooner. Removal deletes the photos from R2 and logs the result
    (see the logging table). Confirm the length with Temima.
 
-### For us (dev)
+### For us (dev) — resolved 2026-12-03
 
-5. Confirm the `auth-service` + nginx `auth_request` gateway can protect routes
-   on `momentsbytemima.com` / `dev.momentsbytemima.com` (cookie domain, CORS).
-6. Confirm db-service for the two tables (vs. portal-local SQLite).
-7. Where portal-service runs in compose, and its dev/prod env files.
-8. How the shared notifier reaches each app (decided: one shared copy, see the
-   decisions log). App images are built by cloning each app's own repo, so code
-   in `dss/shared` isn't importable as-is. Options: a small separate repo that
-   apps install as a dependency (`bun add github:…`), or each Dockerfile
-   copying `dss/shared` into the image (which breaks running an app's tests
-   from its own repo). Leaning toward the separate repo. Moving jewkiebot onto
-   it is part of the work.
+5. **Gateway:** works as-is, following `jewkiebot.dev.conf`: `/_auth_verify` →
+   `auth-service /verify?scope=momentsbytemima&role=admin`. The cookie is
+   host-scoped, so Temima signs in once per origin. No auth-service changes;
+   her account needs the `momentsbytemima` scope and `admin` role.
+6. **Data:** db-service + Postgres (`momentsbytemima_*` tables).
+7. **Compose:** `momentsbytemima-portal-prod` / `-dev` services that clone this
+   repo at `main` / `dev` (like jewkiebot), loopback-only ports, env files
+   `.env.momentsbytemima-portal.{prod,dev}`. Code lives in `server/` here.
+8. **Notifier:** the portal keeps its own copy in `server/` for now. Extracting
+   a shared package (and moving jewkiebot onto it) is deferred.
 
 ## Decisions log
 
@@ -447,3 +452,6 @@ answers on the contact form and phone number were done on the site.
 | 2026-11-02 | Temima owns the Cloudflare account and pays for R2 directly; we get member access. |
 | 2026-11-02 | The notifier (`notifier.js` / `apiTransport.js`) moves out of jewkiebot into shared code used by both jewkiebot and the portal, instead of being copied. |
 | 2026-11-17 | Temima approved the plan. Photos are removed automatically after a set period (length to confirm; proposed 1 year). |
+| 2026-12-03 | API versioned under `/api/v1/`; client page is `/gallery/#<secret>` (was `/d/`). |
+| 2026-12-03 | portal-service lives in `server/` in this repo; data in db-service + Postgres. |
+| 2026-12-03 | Notifier stays a portal-local copy for now; the shared package is deferred (supersedes the 2026-11-02 entry until then). Temima gets no notifications in v1. |

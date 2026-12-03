@@ -1,7 +1,9 @@
+import {adminRoutes} from "./admin";
 import {createApp} from "./app";
+import {loadConfig} from "./config";
+import {HttpDb} from "./db";
 import {Notifier, wrapConsoleForNotifier} from "./notifier";
-
-const PORT = Number(process.env.PORT || 4010);
+import {S3Storage} from "./storage";
 
 // Construct before wrapping console so ConsoleTransport holds the originals.
 const notifier = new Notifier();
@@ -27,8 +29,25 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
     });
 }
 
-const app = createApp({notifier});
+const config = loadConfig();
+const storage = new S3Storage(config.s3);
+const db = new HttpDb(config.dbServiceUrl);
 
-app.listen(PORT, () => {
-    void notifier.info("[Process] portal-service started", {port: PORT});
+if (config.s3.createBucket) {
+    // Staging's RustFS starts empty; R2 buckets are made by hand.
+    await storage.ensureBucket().catch((error) =>
+        notifier.error("[System] Could not create the storage bucket", {bucket: config.s3.bucket, error}));
+}
+
+const app = createApp({
+    notifier,
+    routes: (v1) => {
+        v1.use("/admin", adminRoutes({
+            db, storage, notifier, siteOrigin: config.siteOrigin, uploadSecret: config.uploadTokenSecret,
+        }));
+    },
+});
+
+app.listen(config.port, () => {
+    void notifier.info("[Process] portal-service started", {port: config.port, bucket: config.s3.bucket});
 });

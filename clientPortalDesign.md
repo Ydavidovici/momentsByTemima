@@ -343,7 +343,7 @@ goes to **both** the server logs and Discord.
 Everything below runs locally/in CI against stand-ins; nothing touches real
 storage.
 
-1. **Local stack:** MinIO (S3-compatible) standing in for R2; Postgres +
+1. **Local stack:** RustFS (S3-compatible; RustFS no longer publishes images) standing in for R2; Postgres +
    db-service + auth-service via the existing compose setup.
 2. **Unit (bun test):** link generation/hashing/comparison, disabled/deleted
    logic, presign parameters (key, expiry, content type), Gmail draft URL
@@ -356,7 +356,7 @@ storage.
    - Admin endpoints reject anonymous and non-admin users.
    - Uploads register only if size/checksum match the stored object.
    - Rate limits trigger as specified.
-4. **Storage checks (MinIO):** anonymous read and listing denied; expired
+4. **Storage checks (RustFS, and R2 before launch):** anonymous read and listing denied; expired
    presigned URLs denied; an upload URL can't write a different key.
 5. **End-to-end (Playwright):** admin signs in → creates delivery → uploads →
    copies link → client opens it → views gallery → downloads one photo and
@@ -499,3 +499,5 @@ answers on the contact form and phone number were done on the site.
 | 2026-12-03 | Portal data lives in db-service + Postgres (`momentsbytemima_*` tables). |
 | 2026-12-03 | Admin panel at `/admin` (lazy-loaded, own layout). A link is shown only in the tab where it was created or reissued; elsewhere Temima gets a new link (the old one stops working). Sign-in is auth-service's `/api/auth/login`; on 401 the panel refreshes once, then asks her to sign in again over the page so uploads aren't lost. |
 | 2026-12-03 | Notifier stays a portal-local copy for now; the shared package is deferred (supersedes the 2026-11-02 entry until then). Temima gets no notifications in v1. |
+| 2026-12-03 | Staging (`dev.momentsbytemima.com`) stores photos in RustFS (S3-compatible, `rustfs/rustfs:1.0.7`) on the droplet, reached by browsers through the dev site's own nginx at `/momentsbytemima-portal-dev/`, so no CORS or extra DNS. MinIO was the first choice but no longer publishes images. Production stays R2; switching is env-only. |
+| 2026-12-03 | Upload ids are HMAC-signed, expiring claims (delivery, keys, size, SHA-256), so nothing is stored between "upload URLs" and "confirm". The original's presigned PUT signs `x-amz-checksum-sha256`, so storage itself rejects a corrupted upload; confirm re-checks size and checksum. |

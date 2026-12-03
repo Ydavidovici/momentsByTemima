@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 
-// TODO: this should be a random selection of photos, not hardcoded. 
+// todo: this should be a random selection of photos, not hardcoded. 
 // for example, we can randomly pick 5 photos from the gallery and show those. this adds variance, and hardcoding which to show is ugly. 
 const slides = [
     {src: "/slide-2.jpg", alt: "First dance", ratio: "3219 / 4009"},
@@ -25,12 +25,9 @@ const STAGE_HEIGHT = `min(85vh, 100cqw / ${Math.min(...slides.map((s) => aspect(
 export default function Slideshow() {
     const [current, setCurrent] = useState(0);
 
-    // FIXME: this doesnt track current, current always stays 0
-    // so why does the index of setcurrent increment, when current is always 0?
     useEffect(() => {
         const id = setInterval(() => {
             setCurrent((i) => (i + 1) % slides.length);
-            console.log("current", current);
         }, INTERVAL_MS);
 
         return () => clearInterval(id);
@@ -47,8 +44,6 @@ export default function Slideshow() {
                 }}
             >
                 {slides.map((slide, i) => {
-                    // FIXME: i here logs 0, 1, 2, and 3 on each tick of the slideshow
-                    console.log("inside", i);
                     return (
                         <figure
                             key={i}

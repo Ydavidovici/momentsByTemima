@@ -158,10 +158,12 @@ export function adminRoutes({db, storage, notifier, siteOrigin, uploadSecret, no
         await loadDelivery(id);
 
         const failed: {upload_id: string; reason: string}[] = [];
-        const accepted: NewFile[] = [];
+        // Indexed by position in the request, so photos keep the order they
+        // were sent in, not the order their storage checks happen to finish.
+        const verified: (NewFile | undefined)[] = new Array(entries.length);
         const cleanup: string[] = [];
 
-        await Promise.all(entries.map(async (entry: any) => {
+        await Promise.all(entries.map(async (entry: any, index: number) => {
             const uploadId = typeof entry?.upload_id === "string" ? entry.upload_id : "";
             const reject = (reason: string, keys?: string[]) => {
                 failed.push({upload_id: uploadId, reason});
@@ -190,12 +192,13 @@ export function adminRoutes({db, storage, notifier, siteOrigin, uploadSecret, no
                 return reject("Preview too large", all);
             }
 
-            accepted.push({
+            verified[index] = {
                 original_key: keys.original, preview_key: keys.preview, thumb_key: keys.thumb,
                 filename: claim.filename, content_type: claim.contentType, size_bytes: claim.size,
                 sha256: claim.sha256, width, height,
-            });
+            };
         }));
+        const accepted = verified.filter((file): file is NewFile => file !== undefined);
 
         if (cleanup.length) await storage.deleteKeys(cleanup).catch(() => {});
         const added = accepted.length ? await db.addFiles(id, accepted) : [];

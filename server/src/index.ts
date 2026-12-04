@@ -2,6 +2,7 @@ import {adminRoutes} from "./admin";
 import {createApp} from "./app";
 import {loadConfig} from "./config";
 import {HttpDb} from "./db";
+import {galleryRoutes} from "./gallery";
 import {Notifier, wrapConsoleForNotifier} from "./notifier";
 import {S3Storage} from "./storage";
 
@@ -44,6 +45,9 @@ const app = createApp({
     routes: (v1) => {
         v1.use("/admin", adminRoutes({
             db, storage, notifier, siteOrigin: config.siteOrigin, uploadSecret: config.uploadTokenSecret,
+        }));
+        v1.use("/gallery", galleryRoutes({
+            db, storage, notifier, siteOrigin: config.siteOrigin, secret: config.uploadTokenSecret,
         }));
     },
 });

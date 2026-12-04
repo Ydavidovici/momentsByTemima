@@ -63,6 +63,21 @@ export class FakeDb implements Db {
     async deleteFile(id: string) {
         return this.files.delete(id);
     }
+
+    async getDeliveryByTokenHash(hash: string) {
+        const row = [...this.deliveries.values()].find((d) => d.token_hash === hash);
+        return row ? this.getDelivery(row.id) : null;
+    }
+
+    async recordOpened(id: string) {
+        const row = this.deliveries.get(id);
+        if (!row) throw new Error("not found");
+        const first = row.first_opened_at === null;
+        const at = new Date().toISOString();
+        row.first_opened_at ??= at;
+        row.last_opened_at = at;
+        return {first};
+    }
 }
 
 // In-memory bucket. put() stands in for a browser PUT to a presigned URL.

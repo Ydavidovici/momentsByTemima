@@ -6,10 +6,9 @@ import Home from "./pages/Home.jsx";
 import Portfolio from "./pages/Portfolio.jsx";
 
 // The home page scrolls through its sections. The old per-page URLs redirect
-// to their section's anchor; Portfolio is its own page (/gallery is its name
-// from before the rename).
+// to their section's anchor; Portfolio is its own page. (/gallery used to
+// redirect there; it's now the clients' photo page.)
 const legacyPaths = links.slice(1).filter((link) => !link.path).map(({id}) => [id, `/#${id}`]);
-legacyPaths.push(["gallery", "/portfolio"]);
 
 function PortfolioPage() {
     // Opening the page from partway down the home page should start at its top.
@@ -22,11 +21,14 @@ function PortfolioPage() {
 // Temima's admin panel: its own layout, loaded only when visited so the public
 // site's bundle doesn't carry it.
 const AdminApp = lazy(() => import("./admin/AdminApp.jsx"));
+// A client's photos, from the link Temima sends: /gallery/#<secret>.
+const GalleryApp = lazy(() => import("./gallery/GalleryApp.jsx"));
 
 export default function App() {
     return (
         <Routes>
             <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp/></Suspense>}/>
+            <Route path="/gallery/*" element={<Suspense fallback={null}><GalleryApp/></Suspense>}/>
             <Route path="*" element={<PublicSite/>}/>
         </Routes>
     );

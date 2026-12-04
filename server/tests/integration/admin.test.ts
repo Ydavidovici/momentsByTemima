@@ -229,6 +229,25 @@ describe("uploads", () => {
         expect(events.filter((e) => e.level === "error" && e.subject.includes("mismatch"))).toHaveLength(2);
     });
 
+    test("confirm keeps the order photos were sent in, however long each check takes", async () => {
+        const {delivery} = await createDelivery();
+        const names = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
+        const ids = await uploadAll(delivery.id, names.map((n) => photo(n)));
+        // Earlier photos answer later (big files), as on staging.
+        const head = storage.head.bind(storage);
+        storage.head = async (key: string) => {
+            const order = ids.findIndex((_, i) => key.includes(storage.presigned.filter((p) => p.method === "PUT")[i * 3]!.key.replace(/\.jpg$/, "")));
+            await Bun.sleep((names.length - order) * 5);
+            return head(key);
+        };
+
+        const confirm = await admin().post(`/api/v1/admin/deliveries/${delivery.id}/files`, {
+            uploads: ids.map((upload_id) => ({upload_id, width: 10, height: 10})),
+        });
+        expect(confirm.body.files.map((f: any) => f.filename)).toEqual(names);
+        expect(confirm.body.files.map((f: any) => f.position)).toEqual([0, 1, 2, 3]);
+    });
+
     test("confirm only trusts upload ids this service signed for this delivery", async () => {
         const a = await createDelivery();
         const b = await createDelivery({title: "B"});

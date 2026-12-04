@@ -48,6 +48,9 @@ export interface Db {
     addFiles(deliveryId: string, files: NewFile[]): Promise<FileRow[]>;
     getFile(id: string): Promise<FileRow | null>;
     deleteFile(id: string): Promise<boolean>;
+    // The client page: by the SHA-256 of the link secret (current link only).
+    getDeliveryByTokenHash(hash: string): Promise<{delivery: DeliveryRow; files: FileRow[]} | null>;
+    recordOpened(id: string): Promise<{first: boolean}>;
 }
 
 export class DbError extends Error {
@@ -112,5 +115,17 @@ export class HttpDb implements Db {
 
     async deleteFile(id: string) {
         return (await this.call("DELETE", `/files/${encodeURIComponent(id)}`)).status !== 404;
+    }
+
+    async getDeliveryByTokenHash(hash: string) {
+        if (!/^[0-9a-f]{64}$/.test(hash)) return null;
+        const {data} = await this.call("GET", `/deliveries/by-token/${hash}`);
+        return data ? {delivery: data.delivery, files: data.files} : null;
+    }
+
+    async recordOpened(id: string) {
+        const {status, data} = await this.call("POST", `/deliveries/${encodeURIComponent(id)}/opened`);
+        if (status === 404) throw new DbError(404, "Delivery not found");
+        return {first: Boolean(data?.first)};
     }
 }
